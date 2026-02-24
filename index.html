@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <div id="clock">
+        
+    </div>
+    <script>
+        var modes = ['clock', 'alarm', 'chronometer'];
+        var clockState = {
+            hour: 20,
+            minutes: 2,
+            seconds: 55,
+            alarm: null,
+            turns: [],
+            light: false,
+            currentMode: 0,
+            viewMode: 'PM',
+            bipEachHour: false
+        }
+        const hourPresenter = function(state) {
+            const viewMode = state.viewMode;
+            const hour = state.hour;
+
+            if (viewMode === '24h') {
+                return hour.toString();
+            }
+
+            return hour >= 13 ? (hour - 12).toString() : hour.toString();
+        }
+        const actions = {
+            start: function(state){
+                var currentViewMode = state.viewMode;
+                return Object.assign({},
+                    state,
+                    { viewMode: state.viewMode === 'PM' ? '24h' : 'PM' }
+                )
+            },
+            mode: function(state){
+                const setupMode = state.currentMode + 1;
+                return Object.assign({}, state, 
+                    { currentMode: modes[setupMode <= 2 ? setupMode : 0] }
+                )
+            },
+            lightToggle: function(state){
+                return Object.assign({}, state, 
+                    { light: !state.light }
+                )
+            },
+            appendSecond: function(state){
+                var seconds = state.seconds + 1;
+                var apeendNextMinute = (60 - seconds) <= 0;
+                var appendNextHour = (60 - state.minutes) <= 0;
+                return Object.assign({}, state, 
+                {
+                    seconds: apeendNextMinute ? 0 : seconds,
+                    minutes: apeendNextMinute ? ((state.minutes + 1) > 59) ? 0 : state.minutes + 1 : state.minutes,
+                    hour: appendNextHour ? ((state.hour + 1) > 23) ? 0 : state.hour + 1 : state.hour
+                }
+                )
+            },
+        }
+        document.addEventListener("DOMContentLoaded", function(){
+            document.addEventListener('keydown', function(event){
+                    if (event.key === 'Control') {
+                        document.addEventListener('keydown', function(event){
+                            switch (event.key) {
+                                case 'a':
+                                    event.preventDefault();
+                                    clockState = actions.start(clockState);
+                                    break;
+                                case 'b':
+                                    event.preventDefault();
+                                    clockState = actions.mode(clockState);
+                                    break;
+                                case 'c':
+                                    event.preventDefault();
+                                    clockState = actions.lightToggle(clockState);
+                                    document.addEventListener('keyup', function(event){
+                                        event.preventDefault();
+                                        if (event.key === 'c' || event.key === 'Control') {
+                                            clockState = actions.lightToggle(clockState);
+                                        }
+                                    });
+                                    break;
+                                default:
+                                    break;
+                            }
+                        });
+                    }
+                });
+            setInterval(function(){
+                var hour = clockState.hour.toString().padStart(2, '0');
+                var minutes = clockState.minutes.toString().padStart(2, '0');
+                var seconds = clockState.seconds.toString().padStart(2, '0');
+                console.log('----------------------------------')
+                console.log(clockState.light, clockState.viewMode);
+                console.log(hourPresenter(clockState), minutes, seconds);
+                console.log(['MODE: ' + modes[clockState.currentMode],
+                            'ALARM: ' + ((clockState.alarm) ? 'ON' : 'OFF')]);
+                console.log('----------------------------------')
+                clockState = actions.appendSecond(clockState);
+            }, 1000);
+        })
+    </script>
+</body>
+</html>
